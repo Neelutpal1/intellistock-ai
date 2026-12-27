@@ -1,0 +1,60 @@
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: intellistock
+      POSTGRES_USER: intellistock
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U intellistock -d intellistock"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    ports:
+      - "127.0.0.1:5432:5432"
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "127.0.0.1:6379:6379"
+  backend:
+    build: ./backend
+    environment:
+      DATABASE_URL: postgresql+psycopg://intellistock:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}@db:5432/intellistock
+      REDIS_URL: redis://redis:6379/0
+    ports:
+      - "127.0.0.1:8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_started
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        API_INTERNAL_URL: http://backend:8000
+    ports:
+      - "127.0.0.1:3000:3000"
+    depends_on:
+      - backend
+  worker:
+    build: ./backend
+    command: celery -A app.tasks.celery worker --loglevel=info
+    environment:
+      DATABASE_URL: postgresql+psycopg://intellistock:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}@db:5432/intellistock
+      REDIS_URL: redis://redis:6379/0
+    depends_on:
+      - backend
+  scheduler:
+    build: ./backend
+    command: celery -A app.tasks.celery beat --loglevel=info
+    environment:
+      DATABASE_URL: postgresql+psycopg://intellistock:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}@db:5432/intellistock
+      REDIS_URL: redis://redis:6379/0
+    depends_on:
+      - backend
+volumes:
+  postgres_data:
+
