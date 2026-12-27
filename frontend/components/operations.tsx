@@ -6,6 +6,10 @@ import { type Warehouse, type Supplier, type Product, type Order, type Alert, mo
 import { useData, useWorkspace } from "@/lib/workspace";
 import { Badge, Field, Modal, PageHeading, State, statusTone } from "./ui";
 import { EntityForm, OrderForm, type Spec } from "./forms";
+import PurchaseRequests from "./purchase-requests";
+import NotificationDelivery from "./notification-delivery";
+import { alertKinds, saveAlertPreferences, useAlertPreferences } from "@/lib/alert-preferences";
+import Link from "next/link";
 
 const warehouseSpecs:Spec[]=[{key:"name",label:"Warehouse name"},{key:"location",label:"Location",optional:true},
   {key:"capacity",label:"Capacity (units)",type:"number",default:"0"}];
@@ -45,9 +49,10 @@ export function ProcurementPage() {
   const {data:suppliers=[]}=useData<Supplier[]>("/suppliers");
   const {refresh,notify}=useWorkspace();
   const [creating,setCreating]=useState(false), [selected,setSelected]=useState(""), [filter,setFilter]=useState("");
+  const [tab,setTab]=useState<"orders"|"requests">("orders");
   const [actionError,setActionError]=useState(""), [busy,setBusy]=useState(false);
   const [item,setItem]=useState(""), [qty,setQty]=useState(1);
-  useEffect(()=>{setSelected(params.get("order")||"");},[params]);
+  useEffect(()=>{setSelected(params.get("order")||""); if(params.get("create")==="1")setCreating(true);},[params]);
   const order=orders.find(o=>o.id===selected);
   async function act(action:string) {
     if(!order)return;
@@ -67,8 +72,11 @@ export function ProcurementPage() {
   const filtered=orders.filter(o=>!filter||o.status===filter);
   return <>
     <PageHeading title="Procurement" subtitle="Manage purchase orders from draft through goods receipt.">
-      <button className="btn primary" onClick={()=>setCreating(true)}><Plus size={17}/>Create order</button></PageHeading>
-    <section className="panel"><div className="toolbar"><select value={filter} onChange={e=>setFilter(e.target.value)} aria-label="Order status">
+      {tab==="orders"&&<button className="btn primary" onClick={()=>setCreating(true)}><Plus size={17}/>Create order</button>}</PageHeading>
+    <div className="module-tabs"><button className={tab==="orders"?"selected":""} onClick={()=>setTab("orders")}>Purchase orders</button>
+      <button className={tab==="requests"?"selected":""} onClick={()=>setTab("requests")}>Purchase requests</button></div>
+    {tab==="requests"&&<PurchaseRequests onOrder={id=>{setTab("orders");setSelected(id);}}/>}
+    {tab==="orders"&&<section className="panel"><div className="toolbar"><select value={filter} onChange={e=>setFilter(e.target.value)} aria-label="Order status">
       <option value="">All statuses</option>{["Draft","Pending Approval","Approved","Rejected","Ordered","Partially Received","Received","Cancelled"].map(s=><option key={s}>{s}</option>)}</select>
       <span className="toolbar-count">{number(filtered.length)} orders</span></div>
       <State error={error} loading={loading&&!orders.length}/><div className="table-scroll"><table className="data-table"><thead><tr><th>Order</th><th>Supplier</th><th>Warehouse</th><th>Expected</th><th>Total</th><th>Status</th></tr></thead>
@@ -77,7 +85,7 @@ export function ProcurementPage() {
         <td>{o.supplier_name}</td><td>{o.warehouse_name}</td><td>{shortDate(o.expected_date)}</td><td>{money(o.total)}</td>
         <td><Badge tone={statusTone(o.status)}>{o.status}</Badge></td></tr>)}</tbody></table></div>
       {!loading&&!filtered.length&&<State empty="No matching purchase orders."/>}
-    </section>
+    </section>}
     {creating&&<OrderForm close={()=>setCreating(false)} products={products} suppliers={suppliers}/>}
     {order&&<Modal title={order.number} close={()=>setSelected("")} wide>
       <div className="detail-grid"><div><small>Supplier</small><strong>{order.supplier_name}</strong></div>
@@ -99,20 +107,32 @@ export function ProcurementPage() {
 export function AlertsPage() {
   const {data,error,loading}=useData<Alert[]>("/alerts");
   const {refresh,notify}=useWorkspace();
+  const preferences=useAlertPreferences();
+  const [settings,setSettings]=useState(false), [delivery,setDelivery]=useState(false);
   const [unread,setUnread]=useState(false), [actionError,setActionError]=useState("");
   async function read(id:string){
     try{await send("/alerts/"+id+"/read",{});refresh();notify("Alert marked as read");}
     catch(e){setActionError((e as Error).message);}
   }
-  const rows=(data||[]).filter(a=>!unread||!a.read);
-  return <><PageHeading title="Alerts" subtitle="Review stock signals and unusual demand events."/>
+  const rows=(data||[]).filter(a=>(preferences[a.kind]!==false)&&(!unread||!a.read));
+  return <><PageHeading title="Alerts" subtitle="Review stock signals and unusual demand events.">
+    <button className="btn secondary" onClick={()=>setDelivery(true)}>Workspace delivery</button>
+    <button className="btn secondary" onClick={()=>setSettings(true)}>Notification preferences</button></PageHeading>
     <section className="panel"><div className="toolbar"><select value={unread?"unread":"all"} onChange={e=>setUnread(e.target.value==="unread")} aria-label="Alert filter">
       <option value="all">All alerts</option><option value="unread">Unread only</option></select></div>
       <State error={error||actionError} loading={loading&&!data}/>
-      {rows.map(a=><div className="alert-row" key={a.id}><div><strong>{a.product_name}</strong><p>{a.explanation}</p>
+      {rows.map(a=><div className="alert-row" key={a.id}><div><Link className="text-link" href={"/inventory/"+a.product_id}>{a.product_name}</Link><p>{a.explanation}</p>
         <small>{a.warehouse_name} · {a.created_at?shortDate(a.created_at):""}</small></div>
         <Badge tone={statusTone(a.severity)}>{a.severity}</Badge>{!a.read&&<button className="btn small secondary" onClick={()=>read(a.id)}>Mark read</button>}</div>)}
       {!loading&&!rows.length&&<State empty="No alerts to display."/>}
-    </section></>;
+    </section>
+    {delivery&&<NotificationDelivery close={()=>setDelivery(false)} onSaved={()=>{refresh();notify("Workspace delivery settings saved");}}/>}
+    {settings&&<Modal title="Notification preferences" close={()=>setSettings(false)}>
+      <p className="modal-copy">Choose which alerts appear in this browser.</p>
+      {alertKinds.map(kind=><label className="preference-row" key={kind}><span>{kind}</span>
+        <input type="checkbox" checked={preferences[kind]!==false} onChange={e=>saveAlertPreferences({...preferences,[kind]:e.target.checked})}/></label>)}
+      <div className="modal-actions"><button className="btn primary" onClick={()=>{setSettings(false);notify("Preferences saved in this browser");}}>Done</button></div>
+    </Modal>}
+  </>;
 }
 

@@ -2,6 +2,7 @@
 import { useEffect, useState, useRef, type FormEvent } from "react";
 import { Camera, Plus, Trash2 } from "lucide-react";
 import { send, type Product, type Supplier, type Warehouse } from "@/lib/api";
+import { enqueueMovement } from "@/lib/offline";
 import { useWorkspace } from "@/lib/workspace";
 import { Field, Modal } from "./ui";
 import { Button } from "./ui/button";
@@ -42,6 +43,11 @@ export function MovementForm({close, productId="", transfer=false, products}: {c
   async function submit(e:FormEvent) {
     e.preventDefault(); setBusy(true); setError("");
     try {
+      if(!navigator.onLine) {
+        if(transfer)throw new Error("Transfers require a connection. Record individual movements after reconnecting.");
+        enqueueMovement({product_id:p,warehouse_id:w,quantity:qty,kind,reason});
+        notify("Movement queued for synchronization");close();return;
+      }
       await send(transfer?"/transfers":"/movements",transfer?{product_id:p,source_id:w,destination_id:dest,quantity:qty}:
         {product_id:p,warehouse_id:w,quantity:qty,kind,reason});
       refresh(); notify(transfer?"Stock transferred":"Stock movement recorded"); close();

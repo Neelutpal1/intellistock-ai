@@ -90,23 +90,24 @@ export function ReportsPage() {
   </>;
 }
 export function AssistantPage() {
-  const [question,setQuestion]=useState(""), [messages,setMessages]=useState<{question:string;answer:string;links:{label:string;href:string}[]}[]>([]);
+  const [question,setQuestion]=useState(""), [messages,setMessages]=useState<{question:string;answer:string;interpretation:string;links:{label:string;href:string}[]}[]>([]);
+  const {data:provider}=useData<{provider:string}>("/assistant/provider");
   const [busy,setBusy]=useState(false), [error,setError]=useState("");
   async function ask(q:string){
     if(!q.trim())return;
     setBusy(true);setError("");setQuestion("");
-    try {const r=await api<{answer:string;links:{label:string;href:string}[]}>("/assistant?q="+encodeURIComponent(q));
+    try {const r=await api<{answer:string;interpretation:string;links:{label:string;href:string}[]}>("/assistant?q="+encodeURIComponent(q));
       setMessages(m=>[...m,{question:q,...r}]);}
     catch(e){setError((e as Error).message);}finally{setBusy(false);}
   }
   function submit(e:FormEvent){e.preventDefault();void ask(question);}
   return <><PageHeading title="Inventory assistant" subtitle="Ask questions about your workspace data."/>
     <section className="panel assistant-panel"><div className="assistant-intro"><span className="metric-icon teal"><Sparkles size={22}/></span>
-      <h2>What would you like to know?</h2><p>Answers use predefined inventory and purchasing queries.</p></div>
+      <h2>What would you like to know?</h2><p>{provider?.provider==="OpenAI"?"Questions are sent to OpenAI to select a workspace query.":"Answers use inventory and purchasing queries."}</p></div>
       {!messages.length&&<div className="suggestions">{["What is the total inventory value?","Which products should we reorder?","Which warehouse has the highest value?","Are any supplier deliveries delayed?"].map(q=>
         <button key={q} onClick={()=>ask(q)}>{q}<ArrowRight size={15}/></button>)}</div>}
       <div className="conversation">{messages.map((m,i)=><div key={i}><div className="question-bubble">{m.question}</div>
-        <div className="answer-bubble"><Sparkles size={17}/><div>{m.answer}<div className="answer-links">{m.links.map(l=><Link key={l.href} href={l.href}>{l.label} <ArrowRight size={13}/></Link>)}</div></div></div></div>)}</div>
+        <div className="answer-bubble"><Sparkles size={17}/><div>{m.answer}<div className="answer-links">{m.links.map(l=><Link key={l.href} href={l.href}>{l.label} <ArrowRight size={13}/></Link>)}</div><small>{m.interpretation}</small></div></div></div>)}</div>
       {error&&<div className="form-error">{error}</div>}
       <form className="ask-form" onSubmit={submit}><input required value={question} onChange={e=>setQuestion(e.target.value)} placeholder="Ask about inventory…"/>
         <button className="btn primary" disabled={busy}><Send size={16}/>{busy?"Working…":"Ask"}</button></form>

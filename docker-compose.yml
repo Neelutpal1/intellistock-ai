@@ -23,6 +23,13 @@ services:
     environment:
       DATABASE_URL: postgresql+psycopg://intellistock:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}@db:5432/intellistock
       REDIS_URL: redis://redis:6379/0
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      OPENAI_MODEL: ${OPENAI_MODEL:-gpt-6.3-astra}
+      RESEND_API_KEY: ${RESEND_API_KEY:-}
+      NOTIFICATION_EMAIL_FROM: ${NOTIFICATION_EMAIL_FROM:-}
+      NOTIFICATION_EMAIL_TO: ${NOTIFICATION_EMAIL_TO:-}
+      PUSHOVER_APP_TOKEN: ${PUSHOVER_APP_TOKEN:-}
+      PUSHOVER_USER_KEY: ${PUSHOVER_USER_KEY:-}
     ports:
       - "127.0.0.1:8000:8000"
     depends_on:
@@ -45,6 +52,11 @@ services:
     environment:
       DATABASE_URL: postgresql+psycopg://intellistock:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}@db:5432/intellistock
       REDIS_URL: redis://redis:6379/0
+      RESEND_API_KEY: ${RESEND_API_KEY:-}
+      NOTIFICATION_EMAIL_FROM: ${NOTIFICATION_EMAIL_FROM:-}
+      NOTIFICATION_EMAIL_TO: ${NOTIFICATION_EMAIL_TO:-}
+      PUSHOVER_APP_TOKEN: ${PUSHOVER_APP_TOKEN:-}
+      PUSHOVER_USER_KEY: ${PUSHOVER_USER_KEY:-}
     depends_on:
       - backend
   scheduler:

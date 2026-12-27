@@ -10,8 +10,13 @@ from .schemas import *
 from .services import *
 from . import analytics, forecast
 from .exports import export, read_table
+from .purchase_requests import router as request_router
+from . import language_model
+from .notifications import router as notification_router
 
 app = FastAPI(title="IntelliStock AI", version="1.0.0", description="Inventory, demand forecasting and procurement API")
+app.include_router(request_router)
+app.include_router(notification_router)
 
 @app.exception_handler(IntegrityError)
 async def integrity_error(request, exc):
@@ -121,6 +126,10 @@ def inventory(q: str = "", category_id: str | None = None, warehouse_id: str | N
     size, page = max(1,min(size,200)), max(1,page)
     return {"items":rows[(page-1)*size:page*size], "total":len(rows), "page":page, "size":size}
 
+@app.get("/inventory/snapshot")
+def inventory_snapshot(db=Depends(session)):
+    return catalog_rows(db)
+
 @app.get("/products/{ident}/details")
 def product_details(ident: str, db=Depends(session)):
     p = require(db, Product, ident)
@@ -144,6 +153,22 @@ def add_movement(data: MovementInput, db=Depends(session)):
     if data.kind == "consumption":
         forecast.detect(db, data.product_id, data.warehouse_id)
     forecast.detect_adjustment(db, data.product_id, data.warehouse_id, data.kind, data.quantity)
+    db.commit()
+    return record(m)
+
+@app.post("/movements/sync", status_code=201)
+def sync_movement(data: SyncedMovementInput, db=Depends(session)):
+    previous=db.scalar(select(Movement).where(Movement.client_ref==data.client_ref))
+    if previous: return record(previous)
+    row=db.scalar(select(Inventory).where(Inventory.product_id==data.product_id,
+        Inventory.warehouse_id==data.warehouse_id).with_for_update())
+    if (row.version if row else 0)!=data.expected_version:
+        raise HTTPException(409,"Stock changed since this movement was queued. Review the current balance.")
+    delta=data.quantity*(-1 if data.kind in ("consumption","damage","adjustment_out") else 1)
+    m=move(db,data.product_id,data.warehouse_id,delta,data.kind,data.reason)
+    m.client_ref=data.client_ref
+    if data.kind=="consumption": forecast.detect(db,data.product_id,data.warehouse_id)
+    forecast.detect_adjustment(db,data.product_id,data.warehouse_id,data.kind,data.quantity)
     db.commit()
     return record(m)
 
@@ -269,8 +294,18 @@ async def import_products(request: Request, format: Literal["csv","xlsx"], db=De
         db.rollback()
         raise HTTPException(422, str(exc))
 
+@app.get("/assistant/provider")
+def assistant_provider():
+    return {"provider":"OpenAI" if language_model.available() else "Workspace queries"}
+
 @app.get("/assistant")
 def assistant(q: str, db=Depends(session)):
+    interpreted=language_model.interpret(q)
+    result=answer_assistant(interpreted or q,db)
+    result["interpretation"]="OpenAI" if interpreted else "Workspace queries"
+    return result
+
+def answer_assistant(q, db):
     question = q.lower()
     d = analytics.dashboard(db, 30)
     if "run out" in question or "shortage" in question:

@@ -95,7 +95,7 @@ export default function Dashboard() {
             {!data.watchlist.length && <div className="state">No low-stock locations.</div>}</div>
         </section>
         <section className="panel activity-panel"><div className="panel-header"><div><div className="section-kicker">PURCHASING</div><h2>Recent orders</h2>
-          <p>Latest procurement activity</p></div><Link className="text-link" href="/procurement">View all <ArrowRight size={15}/></Link></div>
+          <p>Latest procurement activity</p></div><Link className="text-link" href="/procurement?create=1">Create order <ArrowRight size={15}/></Link></div>
           <div className="activity-list">{data.orders.slice(0,4).map(o=><Link href={"/procurement?order="+o.id} className="activity-row" key={o.id}>
             <span className="activity-icon"><ClipboardCheck size={17}/></span><span className="activity-text"><strong>{o.number}</strong><small>{o.supplier_name}</small></span>
             <Badge tone={statusTone(o.status)}>{o.status}</Badge></Link>)}

@@ -47,7 +47,7 @@ def dashboard(db, days=90, warehouse_id=None):
     forecast = db.scalar(fq) or 0
     cutoff = datetime.combine(today-timedelta(days=29), datetime.min.time(), timezone.utc)
     cq = select(func.coalesce(func.sum(-Movement.quantity),0), func.coalesce(func.sum(-Movement.quantity*Product.cost),0)).join(Product, Movement.product_id==Product.id).where(Movement.kind=="consumption", Movement.occurred_at>=cutoff)
-    aq = select(Movement.product_id, Movement.warehouse_id).where(Movement.kind=="consumption", Movement.occurred_at>=datetime.combine(today-timedelta(days=89),datetime.min.time(),timezone.utc))
+    aq = select(Movement.product_id, Movement.warehouse_id).distinct().where(Movement.kind=="consumption", Movement.occurred_at>=datetime.combine(today-timedelta(days=89),datetime.min.time(),timezone.utc))
     if warehouse_id:
         cq = cq.where(Movement.warehouse_id==warehouse_id)
         aq = aq.where(Movement.warehouse_id==warehouse_id)
@@ -81,7 +81,7 @@ def report(db, kind, warehouse_id=None, start=None, end=None, category_id=None):
         return [{"SKU":r["sku"], "Product":r["name"], "Category":r["category_name"], "Warehouse":r["warehouse_name"], "Quantity":r["quantity"], "Unit cost":r["cost"], "Value":r["value"]} for r in rows]
     if kind == "dead-stock":
         cutoff = datetime.now(timezone.utc) - timedelta(days=90)
-        active = set(db.execute(select(Movement.product_id, Movement.warehouse_id).where(Movement.kind == "consumption", Movement.occurred_at >= cutoff)).all())
+        active = set(db.execute(select(Movement.product_id, Movement.warehouse_id).distinct().where(Movement.kind == "consumption", Movement.occurred_at >= cutoff)).all())
         return [{"SKU":r["sku"], "Product":r["name"], "Warehouse":r["warehouse_name"], "Quantity":r["quantity"], "Value":r["value"]} for r in rows if r["quantity"] and (r["id"],r["warehouse_id"]) not in active]
     if kind == "movements" or kind == "consumption":
         q = select(Movement, Product.name, Warehouse.name).join(Product, Movement.product_id == Product.id).join(Warehouse, Movement.warehouse_id == Warehouse.id)

@@ -80,6 +80,7 @@ class Movement(Identified, Base):
     kind: Mapped[str] = mapped_column(String(30), index=True)
     reason: Mapped[str] = mapped_column(String(250), default="")
     reference: Mapped[str | None] = mapped_column(String(36), nullable=True)
+    client_ref: Mapped[str | None] = mapped_column(String(36), unique=True, nullable=True)
     actor: Mapped[str] = mapped_column(String(100), default="Workspace")
     occurred_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now, index=True)
 

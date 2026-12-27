@@ -1,6 +1,6 @@
 # Deployment preparation
 
-The repository includes Dockerfiles, Docker Compose, a Render service template and a frontend configuration for a Vercel build. No external deployment has been performed.
+The repository includes Dockerfiles, Docker Compose, a Render service template and a Vercel-compatible frontend. No hosted deployment has been verified.
 
 ## Local containers
 
@@ -13,15 +13,23 @@ docker compose exec backend python -m app.seed
 
 The frontend is available at `http://127.0.0.1:3000` and the API at `http://127.0.0.1:8000/docs`. Compose also starts Redis, PostgreSQL, a worker and a scheduler. The named database volume persists between restarts.
 
-## Hosting configuration
+## Hosting
 
-The Render template describes the API and worker. Set `DATABASE_URL` to the hosted PostgreSQL connection and `REDIS_URL` to the managed Redis connection. The API container applies migrations at startup. A separate Celery beat process runs scheduled stock alerts.
+The Render template describes the API, worker and scheduler. Configure `DATABASE_URL` for hosted PostgreSQL and `REDIS_URL` for the managed Redis service. The API container applies migrations at startup. The Vercel project uses the `frontend` directory and needs `API_INTERNAL_URL` set to the hosted API base URL before building. The frontend rewrite is generated at build time.
 
-Provider references include the [Render Blueprint reference](https://render.com/docs/blueprint-spec) and [Vercel build configuration](https://vercel.com/docs/builds/configure-a-build).
+Optional language-model interpretation uses `OPENAI_API_KEY` and `OPENAI_MODEL` in the backend environment.
 
-For a Vercel frontend build, select the `frontend` directory and set `API_INTERNAL_URL` to the API base URL before building. The rewrite is generated at build time.
+Scheduled notifications use the following optional environment variables on both the API and worker.
 
-## Current limitations
+| Channel | Variables |
+| --- | --- |
+| Email through Resend | `RESEND_API_KEY`, `NOTIFICATION_EMAIL_FROM`, `NOTIFICATION_EMAIL_TO` |
+| Mobile push through Pushover | `PUSHOVER_APP_TOKEN`, `PUSHOVER_USER_KEY` |
 
-The application has no account authentication, role permissions or organization isolation. Public deployment remains incomplete. Hosting credentials, an authorized repository and the missing application features are required before a public release can be verified.
+After configuring a provider, enable the channel in Alerts under Workspace delivery. Delivery applies to new matching alerts. The scheduler and worker must both be running. Browser-local preferences affect the in-app inbox separately.
 
+Provider references include the [Render Blueprint reference](https://render.com/docs/blueprint-spec), [Vercel build configuration](https://vercel.com/docs/builds/configure-a-build), [Resend email API](https://resend.com/features/email-api) and [Pushover API](https://pushover.net/api).
+
+## Release status
+
+The application currently lacks account administration, role permissions and organization isolation. Public production deployment remains incomplete. Hosted services and external delivery have not been verified.

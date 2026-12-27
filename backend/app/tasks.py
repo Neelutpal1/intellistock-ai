@@ -6,13 +6,20 @@ from .db import Session
 from .models import Inventory, Product, Alert, PurchaseOrder, OrderItem
 from .forecast import generate
 from .services import audit
+from . import notifications
 
 celery = Celery("intellistock", broker=os.getenv("REDIS_URL","redis://localhost:6379/0"),
                 backend=os.getenv("REDIS_URL","redis://localhost:6379/0"))
 celery.conf.beat_schedule = {
     "stock-alerts":{"task":"intellistock.stock_alerts","schedule":3600.0},
-    "delivery-alerts":{"task":"intellistock.delivery_alerts","schedule":3600.0}
+    "delivery-alerts":{"task":"intellistock.delivery_alerts","schedule":3600.0},
+    "notification-delivery":{"task":"intellistock.notification_delivery","schedule":60.0}
 }
+
+@celery.task(name="intellistock.notification_delivery")
+def notification_delivery():
+    with Session.begin() as db:
+        return notifications.dispatch(db)
 
 @celery.task(name="intellistock.forecast")
 def forecast_task(product_id, warehouse_id, horizon=30):

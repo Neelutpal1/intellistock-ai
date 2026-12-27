@@ -2,17 +2,21 @@
 
 IntelliStock AI is a responsive inventory workspace for stock visibility, demand forecasting and procurement. The application connects a Next.js interface to a FastAPI service and a relational database.
 
+[GitHub repository](https://github.com/Neelutpal1/intellistock-ai) · Live app awaiting deployment
+
 ## What is included
 
 - Inventory dashboard with valuation history, stock health, demand indicators and warehouse filters
 - Product catalog, warehouse and supplier directories, stock movements and atomic transfers
-- Purchase orders from draft through partial and complete receipt, with downloadable PDFs
+- Purchase requests that convert to draft orders, followed by approval and partial or complete receipt, with downloadable PDFs
 - Product-level random forest forecasts, moving-average fallback, chronological evaluation and reorder calculations
 - Database-backed reports with CSV, Excel and PDF downloads
-- A predefined-query inventory assistant, alert inbox, responsive navigation and an installable PWA shell
+- An inventory assistant with optional OpenAI question interpretation and workspace-query fallback
+- An alert inbox with browser-local preferences, responsive navigation and an installable PWA shell
+- Offline inventory browsing and queued stock movements with conflict review and synchronization while the workspace is open
 - Synthetic demonstration data with 120 products, three warehouses and a year of daily demand
 
-The workspace is a local demonstration. Account authentication, role permissions and organization isolation are unimplemented. It is not ready for public deployment. Email and push delivery are also unimplemented.
+The workspace is a local demonstration. Account administration, role permissions and organization isolation are unimplemented. Email and push delivery are also unimplemented. Public production deployment remains incomplete.
 
 ## Run locally
 
@@ -38,6 +42,14 @@ npm run dev
 ```
 
 Open [the workspace](http://127.0.0.1:3000) or [the API documentation](http://127.0.0.1:8000/docs). The seed command creates synthetic records only when the product catalog is empty. Without the seed, the application starts with an empty workspace.
+
+## Optional language model
+
+Set `OPENAI_API_KEY` in the backend process environment to enable OpenAI question interpretation. `OPENAI_MODEL` can override the default model. Questions are sent to OpenAI when configured, and API usage may incur charges. The assistant answers from supported workspace queries and falls back to local interpretation when the provider is unavailable.
+
+## Offline use
+
+Open the production build online once to cache the workspace. Inventory browsing and stock movement entry can then work offline. Queued movements synchronize when the app is open and connectivity returns. Review conflicts on the Synchronization page. Transfers, procurement and other edits require a connection.
 
 ## Architecture
 
@@ -89,5 +101,5 @@ The browser tests expect the seeded application running on ports 3000 and 8000. 
 
 ## Project status
 
-The local workflow and production frontend build can be verified with the commands above. External hosting and GitHub publication require an authorized repository and hosting accounts. No live services have been deployed from this workspace.
+The local workflow and production frontend build can be verified with the commands above. The public source repository is linked above. No live hosting URL has been established. See [verification and remaining work](docs/STATUS.md) for the current status.
 

@@ -18,6 +18,11 @@ erDiagram
   PURCHASE_ORDERS ||--|{ PURCHASE_ORDER_ITEMS : contains
   PRODUCTS ||--o{ PURCHASE_ORDER_ITEMS : ordered
   PURCHASE_ORDER_ITEMS ||--o{ GOODS_RECEIPTS : received
+  WAREHOUSES ||--o{ PURCHASE_REQUESTS : requests
+  PURCHASE_REQUESTS ||--|{ PURCHASE_REQUEST_ITEMS : contains
+  PRODUCTS ||--o{ PURCHASE_REQUEST_ITEMS : requested
+  PURCHASE_ORDERS o|--o{ PURCHASE_REQUESTS : converted
+  ANOMALY_ALERTS ||--o{ NOTIFICATION_DELIVERIES : delivers
   PRODUCTS ||--o{ DEMAND_FORECASTS : predicts
   WAREHOUSES ||--o{ DEMAND_FORECASTS : predicts
   PRODUCTS ||--o{ MODEL_METRICS : evaluates
@@ -27,6 +32,8 @@ erDiagram
 ## Tables
 
 Stock movements contain signed quantities and a reason. Transfers reference paired movements. Purchase order items retain ordered quantities, received quantities and unit costs. Forecasts store one prediction per day and product location. Model metrics retain chronological validation results. Alerts store explanations and read state. Audit logs record changes used by the workspace refresh mechanism.
+
+Purchase requests retain their requested items and the resulting order reference. Notification settings store workspace delivery preferences. Delivery records track attempts per alert and channel. Queued movements carry a client reference to support repeat synchronization.
 
 ## Migrations
 

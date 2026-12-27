@@ -91,6 +91,14 @@ def test_metrics_and_assistant(catalog):
     assert metrics([2,4],[1,5]) == (1.0,1.0,1/3)
     assert "200.00" in client.get("/assistant",params={"q":"What is the inventory value?"}).json()["answer"]
 
+def test_assistant_interpretation(catalog, monkeypatch):
+    from app import language_model
+    client, _, p, wh, _, _ = catalog
+    movement(client,p,wh,20)
+    monkeypatch.setattr(language_model,"interpret",lambda question:"What is the total inventory value?")
+    result=client.get("/assistant",params={"q":"How much is everything worth?"}).json()
+    assert result["interpretation"]=="OpenAI" and "200.00" in result["answer"]
+
 def test_import_and_export(catalog):
     client, _, _, _, _, _ = catalog
     content=b"sku,name,category,cost,price\nP-002,Seal,Parts,4.50,8.00\n"
@@ -114,4 +122,54 @@ def test_stock_event_alert(catalog):
     alert=client.get("/alerts").json()[0]
     assert alert["kind"] == "Stock event"
     assert client.post("/alerts/"+alert["id"]+"/read").json()["read"] is True
+
+def test_purchase_request_conversion(catalog):
+    client, _, p, wh, _, supplier = catalog
+    result=client.post("/purchase-requests",json={"warehouse_id":wh["id"],"reason":"Restock",
+        "items":[{"product_id":p["id"],"quantity":12}]})
+    assert result.status_code==201
+    ident=result.json()["id"]
+    converted=client.post(f"/purchase-requests/{ident}/convert",json={"supplier_id":supplier["id"],
+        "expected_date":date.today().isoformat()})
+    assert converted.json()["status"]=="Converted"
+    assert converted.json()["order_id"]
+    assert client.post(f"/purchase-requests/{ident}/cancel").status_code==409
+    assert client.post(f"/purchase-requests/{ident}/convert",json={"supplier_id":supplier["id"],
+        "expected_date":date.today().isoformat()}).status_code==409
+
+def test_offline_movement_sync(catalog):
+    from uuid import uuid4
+    client, _, p, wh, _, _=catalog
+    body={"product_id":p["id"],"warehouse_id":wh["id"],"quantity":10,"kind":"addition",
+        "reason":"Offline count","client_ref":str(uuid4()),"expected_version":0}
+    first=client.post("/movements/sync",json=body)
+    assert first.status_code==201
+    assert client.post("/movements/sync",json=body).json()["id"]==first.json()["id"]
+    body["client_ref"]=str(uuid4())
+    assert client.post("/movements/sync",json=body).status_code==409
+    assert client.get("/inventory").json()["items"][0]["quantity"]==10
+
+def test_scheduled_notification_delivery(catalog, monkeypatch):
+    from app import notifications
+    from app.models import Alert
+    client, factory, p, wh, _, _=catalog
+    for key in ("RESEND_API_KEY","NOTIFICATION_EMAIL_FROM","NOTIFICATION_EMAIL_TO","PUSHOVER_APP_TOKEN","PUSHOVER_USER_KEY"):
+        monkeypatch.setenv(key,"test")
+    settings={"email":True,"push":True,"kinds":["Stock level"],"minimum":"High"}
+    assert client.put("/notification-settings",json=settings).status_code==200
+    with factory.begin() as db:
+        db.add(Alert(product_id=p["id"],warehouse_id=wh["id"],severity="Critical",kind="Stock level",explanation="Out of stock"))
+        db.add(Alert(product_id=p["id"],warehouse_id=wh["id"],severity="Medium",kind="Stock level",explanation="Low priority"))
+    sent=[]
+    with factory.begin() as db:
+        assert notifications.dispatch(db,lambda channel,alert:sent.append((channel,alert.id)))==2
+    with factory.begin() as db:
+        assert notifications.dispatch(db,lambda channel,alert:sent.append((channel,alert.id)))==0
+    assert sorted(channel for channel,_ in sent)==["email","push"]
+
+def test_notification_provider_required(catalog, monkeypatch):
+    client, _, _, _, _, _=catalog
+    monkeypatch.delenv("RESEND_API_KEY",raising=False)
+    result=client.put("/notification-settings",json={"email":True,"push":False,"kinds":["Approval"],"minimum":"Medium"})
+    assert result.status_code==409
 

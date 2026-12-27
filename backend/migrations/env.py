@@ -1,6 +1,8 @@
 from alembic import context
 from app.db import Base, engine
 from app import models
+from app import purchase_requests
+from app import notifications
 
 def run_migrations_online():
     with engine.connect() as connection:

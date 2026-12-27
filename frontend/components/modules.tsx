@@ -4,6 +4,7 @@ import { InventoryPage, MovementPage } from "./inventory";
 import { DirectoryPage, ProcurementPage, AlertsPage } from "./operations";
 import { ForecastPage, ReportsPage, AssistantPage } from "./intelligence";
 import { ProductDetailPage } from "./product-detail";
+import SyncPage from "./sync-page";
 export default function ModulePage({path}:{path:string}) {
   if (path.startsWith("/inventory/")) return <ProductDetailPage id={path.split("/")[2]}/>;
   switch(path) {
@@ -13,6 +14,7 @@ export default function ModulePage({path}:{path:string}) {
     case "/suppliers": return <DirectoryPage kind="suppliers"/>;
     case "/procurement": return <ProcurementPage/>;
     case "/alerts": return <AlertsPage/>;
+    case "/sync": return <SyncPage/>;
     case "/forecasting": return <ForecastPage/>;
     case "/reports": return <ReportsPage/>;
     case "/assistant": return <AssistantPage/>;

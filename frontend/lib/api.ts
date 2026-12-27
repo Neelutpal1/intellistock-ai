@@ -1,8 +1,22 @@
+import { offlineResponse } from "./offline";
 export async function api<T>(path: string, options?: RequestInit): Promise<T> {
-  const response = await fetch("/api" + path, {
-    ...options, cache: "no-store",
-    headers: { ...(options?.body instanceof ArrayBuffer ? {} : { "Content-Type": "application/json" }), ...options?.headers }
-  });
+  let response:Response;
+  try {
+    if(typeof navigator!=="undefined" && !navigator.onLine && !options?.method) {
+      const cached=offlineResponse(path);
+      if(cached!==undefined)return cached as T;
+    }
+    response=await fetch("/api" + path, {
+      ...options, cache: "no-store",
+      headers: { ...(options?.body instanceof ArrayBuffer ? {} : { "Content-Type": "application/json" }), ...options?.headers }
+    });
+  } catch(error) {
+    if(!options?.method) {
+      const cached=offlineResponse(path);
+      if(cached!==undefined)return cached as T;
+    }
+    throw error;
+  }
   if (!response.ok) {
     let detail = "The request could not be completed.";
     try {

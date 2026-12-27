@@ -1,35 +1,28 @@
 # Implementation status
 
-## Verified locally
-
-- Eleven backend workflow tests passed using SQLite.
-- Six Playwright tests passed across desktop and mobile Chrome profiles.
-- The Next.js production build and TypeScript checks passed.
-- Desktop and mobile screenshots were captured from the production build.
-- Docker Compose configuration parsed successfully.
-
-The backend test runner reported one deprecation warning from the FastAPI and Starlette test client integration.
-
 ## Implemented
 
-- Responsive dashboard with live database queries and date and warehouse filters
-- Product, category, warehouse and supplier creation and editing where available
+- Responsive dashboard, database-backed filters, interactive charts and inventory watchlist
+- Product, category, warehouse and supplier management
 - Stock movements, atomic transfers and transaction history
-- Purchase order drafts, approval transitions, partial receipts and PDF downloads
+- Purchase requests, conversion to draft orders, approval transitions and partial receipts
 - Random forest and moving-average forecasts, validation metrics and reorder recommendations
-- Stock and demand alerts, scheduled stock and delivery checks
-- CSV and Excel inventory import, inventory exports and report exports
-- Predefined-query inventory assistant
-- Installable PWA manifest, cached shell and barcode scanning with manual entry fallback
-- Local Git history, CI configuration and deployment templates
+- Reports and CSV, Excel and PDF exports
+- In-app alerts, browser-local preferences and optional scheduled email and mobile push delivery
+- Optional OpenAI question interpretation with local query fallback
+- Installable PWA, barcode scanning, cached inventory and a version-checked offline movement queue
+- GitHub source repository, CI configuration and deployment templates
 
-## Incomplete or unverified
+## Verification
 
-- Account authentication, user administration, role permissions and organization isolation are unimplemented.
-- Email and push notification delivery, notification preferences and a separate purchase-request entity are unimplemented.
-- The assistant uses predefined queries and has no external language-model integration.
-- Offline data editing and background synchronization are unimplemented.
-- PostgreSQL, Redis, Celery workers and Docker containers were not run in this environment. The Docker daemon was unavailable.
-- No GitHub repository was supplied or created. No code was pushed.
-- No Vercel, Render or hosted database deployment was performed. Hosting account access and a completed application are required for public deployment.
+Sixteen backend tests passed using SQLite. Twelve Playwright checks passed across desktop and mobile profiles, including offline queue and cached reload checks. See the README for commands. External notification delivery and language-model interpretation are mocked in tests. Provider calls require configured accounts and have not been verified against live services.
 
+The local production frontend build and TypeScript checks were verified. Browser tests cover desktop and mobile profiles. PostgreSQL, Redis, Celery workers and Docker containers have not been run in this environment because the Docker daemon was unavailable.
+
+## Remaining work
+
+- Account authentication, user administration, role permissions and organization isolation remain unimplemented.
+- Email and push delivery require provider accounts, a running worker and scheduler, and live delivery verification.
+- No hosted backend, database or Vercel app has been deployed. Hosting account access and a suitable production application are required for a public release.
+
+The public repository is [Neelutpal1/intellistock-ai](https://github.com/Neelutpal1/intellistock-ai). No live application URL has been established.

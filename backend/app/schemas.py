@@ -47,6 +47,10 @@ class MovementInput(BaseModel):
     kind: Literal["addition", "consumption", "damage", "adjustment_in", "adjustment_out"]
     reason: str = Field(min_length=1, max_length=250)
 
+class SyncedMovementInput(MovementInput):
+    client_ref: str = Field(min_length=36, max_length=36)
+    expected_version: int = Field(ge=0)
+
 class TransferInput(BaseModel):
     product_id: str
     source_id: str
