@@ -17,6 +17,8 @@ The frontend is available at `http://127.0.0.1:3000` and the API at `http://127.
 
 The Render template describes the API, worker and scheduler. Configure `DATABASE_URL` for hosted PostgreSQL and `REDIS_URL` for the managed Redis service. The API container applies migrations at startup. The Vercel project uses the `frontend` directory and needs `API_INTERNAL_URL` set to the hosted API base URL before building. The frontend rewrite is generated at build time.
 
+For a disposable portfolio demo, set `DEMO_SEED=1` on the API container to load 36 synthetic products into an empty database at startup. The seed is skipped when products already exist. This mode is intended for demonstration data only.
+
 Optional language-model interpretation uses `OPENAI_API_KEY` and `OPENAI_MODEL` in the backend environment.
 
 Scheduled notifications use the following optional environment variables on both the API and worker.

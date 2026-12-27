@@ -20,7 +20,7 @@ CATALOG = {
 SUPPLIERS = ["Northstar Components", "Atlas Supply Co.", "Meridian Industrial", "Crestline Wholesale", "Harbor Packaging",
              "Vertex Distribution", "Summit Office Goods", "Evergreen Facilities", "Pioneer Safety", "Westfield Trading"]
 
-def seed():
+def seed(product_count=120):
     rng = random.Random(4317)
     today = date.today()
     with Session() as db:
@@ -37,7 +37,7 @@ def seed():
         db.add_all(cats+warehouses+suppliers)
         db.flush()
         products, inventory, movements, forecasts, scores = [], [], [], [], []
-        for i in range(120):
+        for i in range(product_count):
             ci, variant = i%6, i//6
             name = CATALOG[cats[ci].name][variant%6] + f" · Series {variant//6+1}"
             cost = Decimal(str(round(rng.uniform(8, 260),2)))
@@ -118,7 +118,7 @@ def seed():
                 db.flush()
                 move(db, p.id, w.id, item.received, "purchase_receipt", "Synthetic goods receipt", receipt.id, stamp)
             audit(db, "purchase_order", po.id, "Synthetic order")
-        for i in (0, 23, 46):
+        for i in (0, min(23, product_count-1), min(46, product_count-1)):
             p, w = products[i], warehouses[i%3]
             db.add(Alert(product_id=p.id, warehouse_id=w.id, severity="High", kind="Consumption",
                 explanation="Synthetic demand spike exceeds the recent daily average.", created_at=now()-timedelta(days=1)))
@@ -132,5 +132,9 @@ def seed():
         print(f"Seeded {len(products)} synthetic products, {len(inventory)} stock locations and {len(movements)} movements.")
 
 if __name__ == "__main__":
-    seed()
+    import argparse
+    parser=argparse.ArgumentParser()
+    parser.add_argument("--hosted-demo",action="store_true")
+    args=parser.parse_args()
+    seed(36 if args.hosted_demo else 120)
 
