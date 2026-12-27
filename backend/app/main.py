@@ -112,15 +112,7 @@ def delete_product(ident: str, db=Depends(session)):
 def inventory(q: str = "", category_id: str | None = None, warehouse_id: str | None = None,
               status: str | None = None, sort: str = "name", direction: Literal["asc","desc"] = "asc",
               page: int = 1, size: int = 25, db=Depends(session)):
-    rows = inventory_rows(db, warehouse_id)
-    if not warehouse_id:
-        assigned = {r["id"] for r in rows}
-        cats = {c.id:c.name for c in db.scalars(select(Category))}
-        for p in db.scalars(select(Product)):
-            if p.id not in assigned:
-                rows.append({**record(p), "inventory_id":p.id, "warehouse_id":"", "warehouse_name":"Unassigned",
-                    "category_name":cats.get(p.category_id,""), "quantity":0, "version":0,
-                    "status":"Out of stock", "value":0})
+    rows = catalog_rows(db, warehouse_id)
     if q: rows = [r for r in rows if q.lower() in (r["name"] + " " + r["sku"]).lower()]
     if category_id: rows = [r for r in rows if r["category_id"] == category_id]
     if status: rows = [r for r in rows if r["status"] == status]
@@ -141,7 +133,7 @@ def export_inventory(fmt: Literal["csv","xlsx"], db=Depends(session)):
              "Warehouse":r["warehouse_name"], "Quantity":r["quantity"], "Unit":r["unit"],
              "Purchase cost":r["cost"], "Selling price":r["price"], "Minimum stock":r["min_stock"],
              "Maximum stock":r["max_stock"], "Reorder point":r["reorder_point"], "Lead days":r["lead_days"]}
-            for r in inventory_rows(db)]
+            for r in catalog_rows(db)]
     content, mime = export(rows, fmt, "Inventory")
     return Response(content, media_type=mime, headers={"Content-Disposition":f'attachment; filename="inventory.{fmt}"'})
 

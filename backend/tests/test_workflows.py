@@ -91,3 +91,27 @@ def test_metrics_and_assistant(catalog):
     assert metrics([2,4],[1,5]) == (1.0,1.0,1/3)
     assert "200.00" in client.get("/assistant",params={"q":"What is the inventory value?"}).json()["answer"]
 
+def test_import_and_export(catalog):
+    client, _, _, _, _, _ = catalog
+    content=b"sku,name,category,cost,price\nP-002,Seal,Parts,4.50,8.00\n"
+    result=client.post("/inventory/import?format=csv",content=content)
+    assert result.status_code == 200 and result.json()["imported"] == 1
+    assert client.get("/inventory",params={"q":"P-002"}).json()["total"] == 1
+    assert b"SKU" in client.get("/inventory/export/csv").content
+
+def test_reorder_accounts_for_incoming(catalog):
+    client, _, p, wh, _, supplier = catalog
+    order=client.post("/orders",json={"supplier_id":supplier["id"],"warehouse_id":wh["id"],
+        "expected_date":date.today().isoformat(),"items":[{"product_id":p["id"],"quantity":10,"unit_cost":10}]}).json()
+    for action in ["submit","approve"]:
+        assert client.post("/orders/"+order["id"]+"/action",json={"action":action}).status_code == 200
+    result=client.get("/recommendations",params={"product_id":p["id"],"warehouse_id":wh["id"]}).json()
+    assert result["incoming"] == 10 and result["quantity"] == 90
+
+def test_stock_event_alert(catalog):
+    client, _, p, wh, _, _ = catalog
+    assert movement(client,p,wh,100,"adjustment_in").status_code == 201
+    alert=client.get("/alerts").json()[0]
+    assert alert["kind"] == "Stock event"
+    assert client.post("/alerts/"+alert["id"]+"/read").json()["read"] is True
+

@@ -131,6 +131,18 @@ def inventory_rows(db, warehouse_id=None):
                        "status": status, "value": float(p.cost * inv.quantity)})
     return result
 
+def catalog_rows(db, warehouse_id=None):
+    rows = inventory_rows(db, warehouse_id)
+    if not warehouse_id:
+        assigned = {r["id"] for r in rows}
+        cats = {c.id:c.name for c in db.scalars(select(Category))}
+        for p in db.scalars(select(Product)):
+            if p.id not in assigned:
+                rows.append({**record(p), "inventory_id":p.id, "warehouse_id":"", "warehouse_name":"Unassigned",
+                    "category_name":cats.get(p.category_id,""), "quantity":0, "version":0,
+                    "status":"Out of stock", "value":0})
+    return rows
+
 def recommendation(db, product_id, warehouse_id):
     p = require(db, Product, product_id)
     inv = db.scalar(select(Inventory).where(Inventory.product_id == product_id, Inventory.warehouse_id == warehouse_id))

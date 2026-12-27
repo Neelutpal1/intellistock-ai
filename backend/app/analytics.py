@@ -40,6 +40,8 @@ def dashboard(db, days=90, warehouse_id=None):
     orders = db.scalars(select(PurchaseOrder).order_by(PurchaseOrder.created_at.desc()).limit(6)).all()
     pending = db.scalar(select(func.count()).select_from(PurchaseOrder).where(PurchaseOrder.status == "Pending Approval")) or 0
     wh_count = db.scalar(select(func.count()).select_from(Warehouse)) or 0
+    if warehouse_id:
+        wh_count = int(db.get(Warehouse, warehouse_id) is not None)
     fq = select(func.coalesce(func.sum(Forecast.demand), 0)).where(Forecast.day > today, Forecast.day <= today+timedelta(days=30))
     if warehouse_id: fq = fq.where(Forecast.warehouse_id == warehouse_id)
     forecast = db.scalar(fq) or 0

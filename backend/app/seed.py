@@ -61,6 +61,7 @@ def seed():
                     season = 1 + 0.25*math.sin(2*math.pi*day.timetuple().tm_yday/365)
                     used = max(0, round(rng.gauss((3+i%8)*season*(0.55 if day.weekday()>4 else 1), 2.2)))
                     if d == 1 and i%23 == 0: used += 35
+                    if i%19 == 7 and d <= 105: used = 0
                     if used > stock: used = stock
                     if used:
                         stock -= used
