@@ -1,6 +1,6 @@
 # Deployment preparation
 
-The repository includes Dockerfiles, Docker Compose, a Render service template and a Vercel-compatible frontend. No hosted deployment has been verified.
+The repository includes Dockerfiles, Docker Compose, a Render service template and a Vercel-compatible frontend. The [standalone read-only demo](https://intellistock-ai-demo.vercel.app) is live. The full-stack deployment has not been verified.
 
 ## Local containers
 

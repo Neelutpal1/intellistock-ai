@@ -2,7 +2,7 @@
 
 IntelliStock AI is a responsive inventory workspace for stock visibility, demand forecasting and procurement. The application connects a Next.js interface to a FastAPI service and a relational database.
 
-[GitHub repository](https://github.com/Neelutpal1/intellistock-ai) · Live app awaiting deployment
+[GitHub repository](https://github.com/Neelutpal1/intellistock-ai) · [Live read-only demo](https://intellistock-ai-demo.vercel.app)
 
 ## Read-only portfolio demo
 
@@ -22,7 +22,7 @@ Serve it locally with `python -m http.server 4173 --directory demo` and open [th
 - Offline inventory browsing and queued stock movements with conflict review and synchronization while the workspace is open
 - Synthetic demonstration data with 120 products, three warehouses and a year of daily demand
 
-The workspace is a local demonstration. Account administration, role permissions and organization isolation are unimplemented. Email and push delivery are also unimplemented. Public production deployment remains incomplete.
+The live Vercel site is the read-only synthetic demo. The full interactive workspace runs locally using the instructions below. Account administration, role permissions and organization isolation remain unimplemented. Optional email and mobile push delivery require provider configuration and a running worker and scheduler. Public full-stack deployment remains incomplete.
 
 ## Run locally
 

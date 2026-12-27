@@ -24,6 +24,7 @@ The local production frontend build and TypeScript checks were verified. Browser
 - Account authentication, user administration, role permissions and organization isolation remain unimplemented.
 - Email and push delivery require provider accounts, a running worker and scheduler, and live delivery verification.
 - A free Render PostgreSQL instance was provisioned for a demo. It expires after 30 days and has not been connected to a deployed backend.
-- The public backend deployment was blocked by automatic review because the application exposes shared write operations without account and organization controls. No Vercel app has been deployed.
+- The public backend deployment was blocked by automatic review because the application exposes shared write operations without account and organization controls.
+- The [read-only Vercel demo](https://intellistock-ai-demo.vercel.app) is deployed and verified. The full-stack workspace remains local.
 
 The public repository is [Neelutpal1/intellistock-ai](https://github.com/Neelutpal1/intellistock-ai). No live application URL has been established.
