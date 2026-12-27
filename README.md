@@ -4,6 +4,12 @@ IntelliStock AI is a responsive inventory workspace for stock visibility, demand
 
 [GitHub repository](https://github.com/Neelutpal1/intellistock-ai) · Live app awaiting deployment
 
+## Read-only portfolio demo
+
+The `demo/` directory contains a standalone, interactive portfolio view. It uses a snapshot exported from a disposable synthetic database and has no shared write operations. It is separate from the full-stack application below.
+
+Serve it locally with `python -m http.server 4173 --directory demo` and open [the demo](http://127.0.0.1:4173). To regenerate the snapshot, install the backend requirements and run `python scripts/export_readonly_demo.py`. The demo can be deployed to Vercel with `demo` as the project root and the Other framework preset.
+
 ## What is included
 
 - Inventory dashboard with valuation history, stock health, demand indicators and warehouse filters

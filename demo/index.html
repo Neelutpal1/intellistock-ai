@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#102b3b">
+  <meta name="description" content="Explore the IntelliStock AI inventory and procurement portfolio demo.">
+  <title>IntelliStock AI · Inventory workspace</title>
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <div class="shell">
+    <aside class="sidebar" id="sidebar">
+      <a class="brand" href="#overview" aria-label="IntelliStock home">
+        <img src="icon.svg" width="42" height="42" alt="">
+        <span><strong>IntelliStock <em>AI</em></strong><small>Inventory intelligence</small></span>
+      </a>
+      <nav aria-label="Main navigation" id="navigation"></nav>
+      <div class="sidebar-foot"><span class="avatar">IS</span><span><strong>Portfolio workspace</strong><small>Read-only demo</small></span></div>
+    </aside>
+    <div class="overlay" id="overlay"></div>
+    <main>
+      <header class="topbar">
+        <button class="icon-btn menu-btn" id="menu" aria-label="Open navigation">☰</button>
+        <div class="crumb">Workspace <span>/</span> <strong id="crumb">Overview</strong></div>
+        <form id="search-form" class="search"><span aria-hidden="true">⌕</span><input id="search" aria-label="Search inventory" placeholder="Search inventory…"><kbd>⌘ K</kbd></form>
+        <button class="icon-btn" id="theme" aria-label="Toggle color theme">◐</button>
+        <button class="icon-btn" id="alerts-button" aria-label="Open alerts">♧</button>
+      </header>
+      <div id="content" class="content" aria-live="polite"><p>Loading workspace…</p></div>
+      <footer class="footer">IntelliStock AI <span>·</span> Synthetic portfolio data <span>·</span> Read-only</footer>
+    </main>
+  </div>
+  <dialog id="detail"><div id="detail-content"></div><button class="button close" id="close-detail">Close</button></dialog>
+</body>
+</html>
