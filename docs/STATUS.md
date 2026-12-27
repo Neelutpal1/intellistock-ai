@@ -23,6 +23,7 @@ The local production frontend build and TypeScript checks were verified. Browser
 
 - Account authentication, user administration, role permissions and organization isolation remain unimplemented.
 - Email and push delivery require provider accounts, a running worker and scheduler, and live delivery verification.
-- No hosted backend, database or Vercel app has been deployed. Hosting account access and a suitable production application are required for a public release.
+- A free Render PostgreSQL instance was provisioned for a demo. It expires after 30 days and has not been connected to a deployed backend.
+- The public backend deployment was blocked by automatic review because the application exposes shared write operations without account and organization controls. No Vercel app has been deployed.
 
 The public repository is [Neelutpal1/intellistock-ai](https://github.com/Neelutpal1/intellistock-ai). No live application URL has been established.
